@@ -1,0 +1,37 @@
+<!doctype html>
+<html><head><meta charset="UTF-8" />
+<!-- R40 cover: ONE topic object in 3D (path -> SVGLoader -> ExtrudeGeometry, small bevel). Mindset topic, no brand: ?name=puzzle builds the
+     reel's own through-line object, an UNBRANDED puzzle piece from our own geometry (same outline as vendor/r40.js), in the theme accent #294b77. -->
+<script src="../vendor/logos.js"></script>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/addons/"}}</script>
+<style>html,body{margin:0;width:800px;height:800px;background:transparent;overflow:hidden}</style></head>
+<body><canvas id="c" width="800" height="800"></canvas>
+<script type="module">
+import * as THREE from "three";
+import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+const name = new URLSearchParams(location.search).get("name") || "meta";
+function wifiPath() {   // own geometry: annular sectors around (12, 20) pointing up + a dot
+  const cx = 12, cy = 20, a1 = (225 * Math.PI) / 180, a2 = (315 * Math.PI) / 180, P = (r, a) => `${(cx + r * Math.cos(a)).toFixed(3)} ${(cy + r * Math.sin(a)).toFixed(3)}`;
+  let d = "";
+  for (const [ri, ro] of [[3.6, 6.0], [8.0, 10.4], [12.4, 14.8]]) d += `M${P(ro, a1)} A${ro} ${ro} 0 0 1 ${P(ro, a2)} L${P(ri, a2)} A${ri} ${ri} 0 0 0 ${P(ri, a1)} Z `;
+  d += `M${cx - 1.8} ${cy} A1.8 1.8 0 0 1 ${cx} ${cy - 1.8} A1.8 1.8 0 0 1 ${cx + 1.8} ${cy} A1.8 1.8 0 0 1 ${cx} ${cy + 1.8} A1.8 1.8 0 0 1 ${cx - 1.8} ${cy} Z`;
+  return d;
+}
+const PZ = "M0,0 L38,0 C38,-6 32,-10 32,-15 C32,-24 41,-28 50,-28 C59,-28 68,-24 68,-15 C68,-10 62,-6 62,0 L100,0 L100,38 C106,38 110,32 115,32 C124,32 128,41 128,50 C128,59 124,68 115,68 C110,68 106,62 100,62 L100,100 L62,100 C62,94 68,90 68,85 C68,76 59,72 50,72 C41,72 32,76 32,85 C32,90 38,94 38,100 L0,100 L0,62 C6,62 10,68 15,68 C24,68 28,59 28,50 C28,41 24,32 15,32 C10,32 6,38 0,38 Z".replace(/-?\d+(\.\d+)?/g, (n) => (n * 0.17).toFixed(3));
+const Lg = name === "puzzle" ? { path: PZ, hex: "#294b77" } : name === "wifi" ? { path: wifiPath(), hex: "#294b77" } : window.LOGOS[name];
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, alpha: true, preserveDrawingBuffer: true });
+r.setSize(800, 800, false); r.setClearColor(0, 0); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5; scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+const k = new THREE.DirectionalLight(0xffffff, 2.2); k.position.set(2, 3, 5); scene.add(k);
+const rim = new THREE.DirectionalLight(0x6adfff, 2.0); rim.position.set(-4, 2, -3); scene.add(rim);
+const data = new SVGLoader().parse(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${Lg.path}"/></svg>`);
+const shapes = data.paths.flatMap((p) => SVGLoader.createShapes(p));
+const geo = new THREE.ExtrudeGeometry(shapes, { depth: 3, bevelEnabled: true, bevelThickness: 0.7, bevelSize: 0.4, bevelSegments: 4, curveSegments: 24 });
+geo.center(); geo.scale(1, -1, 1);
+const col = name === "tiktok" || name === "github" ? "#ffffff" : Lg.hex;
+const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: 0.35, metalness: 0.0, emissive: new THREE.Color(col), emissiveIntensity: 0.18 }));
+mesh.rotation.set(0.16, name === "wifi" || name === "puzzle" ? -0.3 : -0.38, name === "puzzle" ? -0.18 : name === "wifi" ? 0 : 0.04); scene.add(mesh);
+const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 200); cam.position.set(0, 0, 58); cam.lookAt(0, 0, 0);
+r.render(scene, cam); window.READY = true;
+</script></body></html>

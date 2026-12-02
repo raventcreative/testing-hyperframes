@@ -9,7 +9,7 @@ SC = float(sys.argv[3]) if len(sys.argv) > 3 else 0.85
 HEADY = float(sys.argv[4]) if len(sys.argv) > 4 else 600
 ph = cv2.imread(os.path.join(d, "source", "photo.jpg")).astype(np.float32) / 255; H0, W0 = ph.shape[:2]
 cu = np.array(Image.open(os.path.join(d, "source", cutname)).convert("RGBA")).astype(np.float32) / 255
-al = cv2.GaussianBlur(cv2.erode(cu[..., 3], np.ones((7, 7), np.uint8)), (0, 0), 1.2)   # shave the 3 px fringe, soft edge
+al = cv2.GaussianBlur(cv2.erode(cu[..., 3], np.ones((3, 3), np.uint8)), (0, 0), 0.8)   # shave the 3 px fringe, soft edge
 # placement: head top + head centre from the matte
 ys, xs = np.nonzero(al > 0.5); top = ys.min()
 band = al[top:top + 260] > 0.5; hx = np.nonzero(band.any(axis=0))[0]; HX = (hx.min() + hx.max()) / 2
@@ -43,4 +43,5 @@ amk = cv2.dilate(cv2.GaussianBlur(P[..., 3], (0, 0), 2.0), np.ones((7, 7), np.ui
 fade = np.clip((1650 - np.arange(CH)) / 500, 0, 1)[:, None]
 cv2.imwrite(os.path.join(d, "assets", "gridmask.png"), np.dstack([np.full((CH, CW, 3), 255, np.uint8), (np.clip((1 - amk) * fade, 0, 1) * 255).astype(np.uint8)]))
 print("head top", top, "head x", HX, "scale", SC)
+
 
